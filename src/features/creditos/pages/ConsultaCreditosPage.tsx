@@ -26,6 +26,7 @@ import { useDebounce } from "../../../shared/hooks/useDebounce";
 import { OPCIONES_FILTRO_SECTOR, OPCIONES_FILTRO_ZONA } from "../../../shared/constants/zonas";
 
 import { useCreditos } from "../hooks/useCreditos";
+import { Camera } from "lucide-react";
  
 const LIMITE = 25;
 
@@ -231,7 +232,7 @@ export function ConsultaCreditosPage() {
                       </span>
                     )}
                   </Td>
-                  <Td className="whitespace-nowrap">
+                                   <Td className="whitespace-nowrap">
                     {c.liquidado ? (
                       <span className="text-slate-500">Liquidado</span>
                     ) : c.estatus === "ENTREGADO" ? (
@@ -240,6 +241,21 @@ export function ConsultaCreditosPage() {
                       <Badge variant="info">Por entregar</Badge>
                     ) : (
                       <Badge variant="neutral">{c.estatus}</Badge>
+                    )}
+
+                    {/*  La insignia es un enlace, no un adorno: lleva a la
+                         evidencia. Por eso sí gana su lugar aunque la
+                         regla de la casa sea insignias solo para
+                         excepciones.  */}
+                    {c.entrega_campo && (
+                      <Link
+                        to={`/creditos/${c.id}/evidencia`}
+                        className="mt-1 flex w-fit items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-green-800 ring-1 ring-green-200 ring-inset hover:bg-green-50"
+                        title="Ver fotos y ubicación de la entrega"
+                      >
+                        <Camera size={12} aria-hidden="true" />
+                        En campo
+                      </Link>
                     )}
                   </Td>
                 </FilaEnlace>

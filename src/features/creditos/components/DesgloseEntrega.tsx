@@ -7,27 +7,21 @@ interface DesgloseEntregaProps {
   gastosAdmin: Monto;
   serviciosFunerarios: Monto;
   saldoAnterior: Monto;
-  pagoAdelantado: Monto;
   montoEntregar: Monto;
 }
 
-/*  Lo que recibió el cliente, como recibo: el monto menos cada descuento.
-    Es la misma resta que hace el backend al crear el crédito
-    (creditos.routes.ts). Los descuentos en cero no se listan. El total
-    es el monto_entregar guardado, no se recalcula aquí.  */
+/*  Lo que recibió el cliente, como recibo: el monto menos cada descuento.  */
 export function DesgloseEntrega({
   monto,
   gastosAdmin,
   serviciosFunerarios,
   saldoAnterior,
-  pagoAdelantado,
   montoEntregar,
 }: DesgloseEntregaProps) {
   const descuentos = [
     { label: "Gastos de administración", valor: Number(gastosAdmin) },
     { label: "Servicios funerarios", valor: Number(serviciosFunerarios) },
     { label: "Saldo anterior", valor: Number(saldoAnterior) },
-    { label: "Pago adelantado", valor: Number(pagoAdelantado) },
   ].filter((d) => d.valor > 0);
 
   return (

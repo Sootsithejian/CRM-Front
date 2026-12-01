@@ -16,18 +16,32 @@ import type { Rol } from "../../shared/constants/roles";
 /** Espejo de POST /pagos en el backend. Cancelar: solo administrador. */
 export const ROLES_CAPTURA_PAGOS: Rol[] = [ROLES.ADMINISTRADOR, ROLES.GERENTE_ZONA, ROLES.PROMOTOR];
 
-export const TIPOS_PAGO = ["EFE", "DEP", "TRA", "OFI"] as const;
+export const TIPOS_PAGO = ["EFE", "DEP", "TRA", "OFI", "BON"] as const;
 
 export type TipoPago = (typeof TIPOS_PAGO)[number];
+
+export const TIPOS_PAGO_EFECTIVO = ["EFE", "DEP", "TRA", "OFI"] as const;
+
+export function esDineroReal(tipo: string): boolean {
+  return (TIPOS_PAGO_EFECTIVO as readonly string[]).includes(tipo);
+}
+
+
 
 export const ETIQUETA_TIPO_PAGO: Record<TipoPago, string> = {
   EFE: "Efectivo",
   DEP: "Depósito",
   TRA: "Transferencia",
   OFI: "Oficina",
+  BON: "Bonificación",
 };
 
 export const OPCIONES_TIPO_PAGO = TIPOS_PAGO.map((t) => ({
+  valor: t,
+  etiqueta: ETIQUETA_TIPO_PAGO[t],
+}));
+
+export const OPCIONES_TIPO_PAGO_FILTRO = TIPOS_PAGO.map((t) => ({
   valor: t,
   etiqueta: ETIQUETA_TIPO_PAGO[t],
 }));
@@ -60,6 +74,7 @@ export interface Pago {
   usuario_cancelado: string | null;
   motivo_cancelado: string | null;
   id_corte: number | null;
+  balance?: number;
 }
 
 export interface PagoListado extends Pago {
@@ -127,7 +142,8 @@ export interface SemanaEstado {
   abonado_semana: number;
   abonado_acumulado: number;
   multas_semana: number;
-  /** null = esa semana todavía no pasa por un corte ejecutado. */
+  balance: number;
+  tipo: string | null;
   genero_fallo: boolean | null;
 }
 
@@ -141,11 +157,16 @@ export interface EncabezadoCredito {
   sector: string | null;
   fecha_inicio: string;
   fecha_liquidado: string | null;
+  promotora: {id: number; nombre: string | null; usuario: string} | null;
+  participacion_cliente: number;
+  participacion_aval: number;
+  apoyo_economico: boolean;
+  beneficiario: string | null;
+  tel_beneficiario: string | null;
 }
 
 export interface RespuestaEstadoCuenta {
   credito: EncabezadoCredito;
-  /** null mientras el crédito no se entrega. */
   estado_cuenta: EstadoCuenta | null;
   semanas: SemanaEstado[];
   pagos: Pago[];
@@ -156,7 +177,6 @@ export interface PagoInput {
   monto: number;
   multa?: number;
   tipo?: TipoPago;
-  /** AAAA-MM-DD. Si se omite, el backend usa hoy en León. */
   fecha?: string;
   observaciones?: string;
 }
@@ -175,4 +195,73 @@ export interface RespuestaCancelacionPago {
   credito_reactivado: boolean;
   advertencia: string | null;
   estado_cuenta: EstadoCuenta;
+}
+
+export interface CreditoCobranza {
+  id: number;
+  numero_credito: number;
+  id_cliente: number;
+  numero_cliente: number;
+  nombre_cliente: string;
+  es_empleado: boolean;
+
+  semana: number;
+  plazo: number;
+  semanas_adicionales: number;
+  exigible: boolean;
+
+  pago_fijo: number;
+  cuota: number;
+  saldo: number;
+  esperado: number;
+  abonado: number;
+
+  cobrado_semana: number;
+  efectivo_semana: number;
+  bonificado_semana: number;
+  multa_semana: number;
+
+  pagado: boolean;
+  al_corriente: boolean;
+  fallos: number;
+
+  id_pago_semana: number | null;
+  pagos_semana: number;
+}
+
+export interface PromotoraCobranza {
+  id: number;
+  nombre: string | null;
+  usuario: string;
+  clientes_vivos: number;
+  nivel: "BRONCE" | "PLATA" | "ORO" | "PLATINO";
+  porcentaje: number;
+}
+
+export interface TotalesCobranza {
+  clientes: number;
+  creditos: number;
+  saldo_total: number;
+  tarifa_semanal: number;
+  cobrado: number;
+  efectivo: number;
+  bonificado: number;
+  multas: number;
+  porcentaje_cobranza: number;
+  meta_cobranza: number;
+  cumple_meta: boolean;
+  comision: number;
+}
+
+export interface RespuestaCobranza {
+  fecha_corte: string;
+  semana_desde: string;
+  semana_hasta: string;
+  cerrada: boolean;
+  zona: string;
+  sector: string;
+  zona_especial: boolean;
+  promotora: PromotoraCobranza | null;
+  totales: TotalesCobranza;
+  creditos: CreditoCobranza[];
 }

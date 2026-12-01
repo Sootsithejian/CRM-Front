@@ -54,3 +54,26 @@ export function hoyLocal(): string {
 export function formatearMoneda(valor: string | number | null | undefined): string {
   return Number(valor ?? 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
+
+export function semanaDelAnio(valor: string | null | undefined): string {
+  if (!valor) return "—";
+
+  const d = new Date(`${valor.slice(0, 10)}T00:00:00Z`);
+
+  if (Number.isNaN(d.getTime())) return "—";
+
+  // Jueves de la semana de esa fecha. El año ISO es el de ese jueves.
+  const jueves = new Date(d);
+  jueves.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+
+  const anio = jueves.getUTCFullYear();
+
+  // El 4 de enero siempre cae en la semana 1; se busca su jueves.
+  const enero4 = new Date(Date.UTC(anio, 0, 4));
+  const juevesW1 = new Date(enero4);
+  juevesW1.setUTCDate(enero4.getUTCDate() + 3 - ((enero4.getUTCDay() + 6) % 7));
+
+  const semana = 1 + Math.round((jueves.getTime() - juevesW1.getTime()) / 604_800_000);
+
+  return `${semana}/${anio}`;
+}

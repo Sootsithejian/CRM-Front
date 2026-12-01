@@ -9,11 +9,9 @@ import { TablaPagosCredito } from "./TablaPagosCredito";
 
 import type { RespuestaEstadoCuenta, SemanaEstado } from "../types";
 
-/*  Estado de cuenta dentro del detalle del crédito: una sola tarjeta con
-    el resto de las cifras arriba y, en pestañas, semana por semana y los
-    pagos. Saldo, atraso, pago semanal y semana actual van en la cabecera
-    (CifrasCredito), así que aquí no se repiten. Los datos los carga la
-    página con useEstadoCuenta para compartir una sola petición.  */
+import { GraficaSemanas } from "./GraficasSemanas";
+
+/*  Estado de cuenta dentro del detalle del crédito. */
 export function EstadoCuentaCredito({
   datos,
   cargando,
@@ -79,13 +77,18 @@ export function EstadoCuentaCredito({
         </div>
       )}
 
-      <Pestanas
+            <Pestanas
         etiqueta="Estado de cuenta"
         pestanas={[
           {
             id: "semanas",
             etiqueta: "Semana por semana",
-            contenido: <TablaSemanas semanas={semanas} semanaActual={estado.semana_actual} />,
+            contenido: (
+              <>
+                <GraficaSemanas semanas={semanas} pagoFijo={estado.pago_fijo} />
+                <TablaSemanas semanas={semanas} semanaActual={estado.semana_actual} />
+              </>
+            ),
           },
           {
             id: "pagos",
@@ -94,7 +97,9 @@ export function EstadoCuentaCredito({
                 Pagos <span className="ml-1 text-slate-500 tabular-nums">{pagos.length}</span>
               </>
             ),
-            contenido: <TablaPagosCredito pagos={pagos} />,
+            contenido: (
+              <TablaPagosCredito pagos={pagos} historico tarifa={estado.pago_fijo} />
+            ),
           },
         ]}
       />
@@ -126,6 +131,7 @@ const COLUMNAS_SEMANAS: ColumnaTabla[] = [
   { titulo: "Esperado acum.", alinear: "der" },
   { titulo: "Abonó", alinear: "der" },
   { titulo: "Abonado acum.", alinear: "der" },
+  { titulo: "Balance", alinear: "der"},
   { titulo: "Multas", alinear: "der" },
   { titulo: "Resultado" },
 ];
@@ -137,7 +143,7 @@ function TablaSemanas({ semanas, semanaActual }: { semanas: SemanaEstado[]; sema
 
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200">
-      <Tabla columnas={COLUMNAS_SEMANAS} anchoMinimo="min-w-[720px]">
+      <Tabla columnas={COLUMNAS_SEMANAS} anchoMinimo="min-w-[820px]">
         {semanas.map((s) => {
           const actual = s.semana === semanaActual;
           const debajo = s.cerrada && s.abonado_acumulado < s.esperado_acumulado;
@@ -160,6 +166,9 @@ function TablaSemanas({ semanas, semanaActual }: { semanas: SemanaEstado[]; sema
               </Td>
               <Td numerico className={`font-medium ${debajo ? "text-red-700" : "text-slate-900"}`}>
                 {formatearMoneda(s.abonado_acumulado)}
+              </Td>
+               <Td numerico className="text-slate-700">
+                {formatearMoneda(s.balance)}
               </Td>
               <Td numerico className="text-slate-700">
                 {s.multas_semana > 0 ? formatearMoneda(s.multas_semana) : "—"}

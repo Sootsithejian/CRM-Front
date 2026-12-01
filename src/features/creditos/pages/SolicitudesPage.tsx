@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 
 import {
@@ -232,7 +232,13 @@ export function SolicitudesPage() {
 
               return (
                 <Fila key={s.id}>
-                  <Td className="font-semibold text-slate-900 tabular-nums">{s.folio}</Td>
+                 <Td> <Link
+  to={`/creditos/solicitudes/${s.id}`}
+  className="font-semibold text-slate-900 tabular-nums"
+>
+  {s.folio}
+</Link>
+</Td>
                   <Td className="max-w-[16rem] truncate text-slate-900">
                     <span title={s.curp ?? undefined}>{s.nombre}</span>
                   </Td>

@@ -8,6 +8,10 @@ import type {
     SolicitudInput,
     FiltrosCreditos,
     RespuestaCreditos,
+    CreditosDelCliente,
+    SolicitudDetalle,
+    EvidenciaEntrega,
+    ContextoCredito
 } from "../types";
 
 export async function listarPlazos(): Promise<PlazoDisponible[]> {
@@ -56,7 +60,21 @@ export async function cotizar(params: {
 }
 
 export type PropietarioDoc = "TITULAR" | "AVAL_1" | "AVAL_2";
-export type TipoDoc = "INE_FRENTE" | "INE_REVERSO" | "COMPROBANTE_DOMICILIO";
+export type TipoDoc =
+  | "INE_FRENTE"
+  | "INE_REVERSO"
+  | "COMPROBANTE_DOMICILIO"
+  | "PAGARE_ANVERSO"
+  | "PAGARE_REVERSO";
+
+export async function obtenerContextoCredito(
+  idCliente: number
+): Promise<ContextoCredito> {
+  const { data } = await api.get<ContextoCredito>(
+    `/clientes/${idCliente}/contexto-credito`
+  );
+  return data;
+}
 
 export async function subirDocumento(
     idSolicitud: number,
@@ -88,8 +106,6 @@ export async function obtenerCredito(id: number) {
 }
 
 /*  Descarga un PDF protegido
-
-
 */
 
 async function abrirPdf(url: string, nombre: string, descargar: boolean) {
@@ -130,4 +146,83 @@ export function abrirContrato(idCredito: number, numero: number, descargar = fal
   );
 
 }
+
+
+
+export async function listarCreditosDelCliente(
+  idCliente: number
+): Promise<CreditosDelCliente> {
+  const {data} = await api.get<CreditosDelCliente>(`/clientes/${idCliente}/creditos`);
+  return data
+}
+
+export async function obtenerSolicitud(id:number): Promise<SolicitudDetalle> {
+  const { data } = await api.get<SolicitudDetalle>(`/solicitudes/${id}`);
+  return data;
+}
+
+export function abrirDocumento(id:number, nombre: string, descargar = false) {
+  return abrirPdf(`/documentos/${id}`, nombre, descargar);
+}
+
+export function abrirDocumentoCredito(id:number, nombre: string, descargar = false) {
+  return abrirPdf(`/entrega-documentos/${id}`, nombre, descargar);
+}
  
+
+export interface RespuestaEntrega {
+  message: string;
+  credito: {
+    id: number;
+    numero_credito: number;
+    estatus: string;
+    monto_entregar: string;
+    fecha_inicio: string;
+    primer_corte: string;
+    fecha_fin_estimada: string;
+  };
+}
+
+/* Se marca el credito como entregado. Es cuando se arranca el calendario */
+
+export async function entregarCredito(id: number): Promise<RespuestaEntrega> {
+  const { data } = await api.patch <RespuestaEntrega>(`/creditos/${id}/entregar`);
+  return data;
+}
+
+export interface RespuestaEntregaCampo {
+  message: string;
+  entrega: {
+    id: number;
+    numero_credito: number;
+    monto_entregado: string;
+    distancia_m: number | null;
+    verificada: boolean;
+    ubicacion_sembrada: boolean;
+    fecha_inicio: string;
+    primer_corte: string;
+  };
+}
+
+export async function registrarEntrega(
+  id: number,
+  datos: FormData
+): Promise<RespuestaEntregaCampo> {
+  const { data } = await api.post<RespuestaEntregaCampo>(`/creditos/${id}/entrega`, datos,{
+    headers: { "Content-Type": "multipart/form-data"},
+  });
+    return data;
+}
+
+export async function obtenerEvidenciaEntrega(id: number
+): Promise<EvidenciaEntrega> {
+  const { data } = await api.get<EvidenciaEntrega>(`/creditos/${id}/entrega`);
+  return data;
+}
+
+export async function descargarFotoEntrega(idDocumento: number): Promise<Blob> {
+  const { data } = await api.get(`/entrega-documentos/${idDocumento}`, {
+    responseType: "blob",
+  });
+  return data as Blob;
+}

@@ -169,13 +169,18 @@ export function PasoConfirmacion({
 
               `, saldo anterior $${cotizacion.desglose.saldo_anterior.toLocaleString("es-MX")}`}
 
-            {cotizacion.desglose.pago_adelantado > 0 &&
+            {/* El adelanto baja la deuda, no la entrega: va contra el total
+                a pagar, no contra lo que recibe. Negocio, oct 2026. */}
 
-              `, pago adelantado $${cotizacion.desglose.pago_adelantado.toLocaleString("es-MX")}`}
-
-            . Total a pagar: $
-
-            {cotizacion.desglose.total_a_pagar.toLocaleString("es-MX")}.
+            {`. Total a pagar: $${cotizacion.desglose.total_a_pagar.toLocaleString("es-MX")}${
+              cotizacion.desglose.pago_adelantado > 0
+                ? `, menos el pago adelantado de $${cotizacion.desglose.pago_adelantado.toLocaleString(
+                    "es-MX"
+                  )}: $${(
+                    cotizacion.desglose.total_a_pagar - cotizacion.desglose.pago_adelantado
+                  ).toLocaleString("es-MX")}`
+                : ""
+            }.`}
 </p>
 </section>
 

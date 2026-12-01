@@ -12,7 +12,7 @@ import { PasoCredito } from "../components/PasoCredito";
 
 import { PasoAval } from "../components/PasoAval";
 
-import { crearSolicitud, subirDocumento } from "../api/creditos.api";
+import { crearSolicitud, subirDocumento, type PropietarioDoc, type TipoDoc } from "../api/creditos.api";
 
 import { DOCS_VACIOS } from "../types";
 
@@ -37,6 +37,10 @@ const VACIO: BorradorSolicitud = {
     prorroga: false,
 
     apoyo_economico: false,
+
+    beneficiario: "",
+
+    tel_beneficiario: "",
 
     pago_adelantado: 0,
 
@@ -106,6 +110,14 @@ export function NuevaSolicitudPage() {
         id_cliente: borrador.cliente.id,
         id_producto: borrador.credito.id_producto,
         tipo: borrador.credito.tipo,
+        incluye_servicios_funerarios: borrador.credito.apoyo_economico,
+        beneficiario: borrador.credito.apoyo_economico
+        ? borrador.credito.beneficiario
+        : undefined,
+         tel_beneficiario:
+          borrador.credito.apoyo_economico && borrador.credito.tel_beneficiario
+            ? borrador.credito.tel_beneficiario
+            : undefined,
         pago_adelantado: borrador.credito.pago_adelantado,
         id_credito_anterior: borrador.credito.id_credito_anterior ?? undefined,
         observaciones: borrador.observaciones || undefined,
@@ -123,8 +135,8 @@ export function NuevaSolicitudPage() {
  
       if (idSolicitud) {
         const pendientes: {
-          propietario: "TITULAR" | "AVAL_1" | "AVAL_2";
-          tipo: "INE_FRENTE" | "INE_REVERSO" | "COMPROBANTE_DOMICILIO";
+          propietario: PropietarioDoc;
+          tipo: TipoDoc;
           archivo: File;
         }[] = [];
  
@@ -144,7 +156,25 @@ export function NuevaSolicitudPage() {
             });
         };
  
-        agregar("TITULAR", borrador.docsTitular);
+                agregar("TITULAR", borrador.docsTitular);
+
+        /*  El pagaré va aparte y no dentro de `agregar`: es el título de
+            crédito que firma el titular, los avales no tienen uno
+            propio.  */
+        if (borrador.docsTitular.pagare_anverso)
+          pendientes.push({
+            propietario: "TITULAR",
+            tipo: "PAGARE_ANVERSO",
+            archivo: borrador.docsTitular.pagare_anverso,
+          });
+
+        if (borrador.docsTitular.pagare_reverso)
+          pendientes.push({
+            propietario: "TITULAR",
+            tipo: "PAGARE_REVERSO",
+            archivo: borrador.docsTitular.pagare_reverso,
+          });
+
         if (borrador.aval1) agregar("AVAL_1", borrador.docsAval1);
         if (borrador.aval2) agregar("AVAL_2", borrador.docsAval2);
  
@@ -223,6 +253,7 @@ export function NuevaSolicitudPage() {
  
         {paso === 2 && (
             <PasoCredito
+                idCliente={borrador.cliente?.id ?? null}
                 datos={borrador.credito}
                 documentos={borrador.docsTitular}
                 onCambiar={(credito) => actualizar ({ credito})}

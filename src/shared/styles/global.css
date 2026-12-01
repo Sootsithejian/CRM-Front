@@ -171,4 +171,12 @@ a:hover {
   }
 
 }
- 
+
+@media print {
+  @page { size: letter portrait; margin: 12mm; }
+
+
+
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+}

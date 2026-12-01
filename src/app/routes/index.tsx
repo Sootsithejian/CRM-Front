@@ -14,7 +14,6 @@ import { DetalleClientePage } from "../../features/clientes/pages/DetalleCliente
 
 import { EditarClientePage } from "../../features/clientes/pages/EditarClientePage";
 
-import { UsuariosPlaceholderPage } from "../../pages/UsuariosPlaceholderPage";
 
 import { NoAutorizadoPage } from "../../pages/NoAutorizadoPage";
 
@@ -33,7 +32,15 @@ import { DetalleCreditoPage } from "../../features/creditos/pages/DetalleCredito
 import { ConsultaPagosPage } from "../../features/pagos/pages/ConsultaPagosPage";
 import { RegistrarPagoPage } from "../../features/pagos/pages/RegistrarPagoPage";
 import { DetallePagoPage } from "../../features/pagos/pages/DetallePagoPage";
- 
+import { DetalleSolicitudPage } from "../../features/creditos/pages/DetalleSolicitudPage";
+import { CobranzaSemanalPage } from "../../features/pagos/pages/CobranzaSemanalPage";
+import { AltaUsuarioPage } from "../../features/usuarios/pages/AltaUsuarioPage";
+import { HistoricoCreditoPage } from "../../features/creditos/pages/HistoricoCreditoPage";
+import { EntregaCreditoPage } from "../../features/creditos/pages/EntregaCreditoPage";
+import { EvidenciaEntregaPage } from "../../features/creditos/pages/EvidenciaEntregaPage";
+import { AplicarBonificacionPage } from "../../features/pagos/pages/AplicarBonificacionPage";
+import { EditarUsuarioPage } from "../../features/usuarios/pages/EditarUsuarioPage";
+import { ConsultaUsuariosPage } from "../../features/usuarios/pages/ConsultaUsuariosPage";
 /* Espejo de los permisos del backend. Si cambian allá, cambian aquí. */
 
 const ROLES_LECTURA_CLIENTES = [
@@ -94,6 +101,10 @@ export function AppRoutes() {
 <Route path="/clientes/:id" element={<DetalleClientePage />} />
 <Route path="/creditos" element={<ConsultaCreditosPage/>}/>
 <Route path="/creditos/solicitudes" element={<SolicitudesPage/>}/>
+<Route path="/creditos/solicitudes/:id" element={<DetalleSolicitudPage />} />
+<Route path="/creditos/:id/historico" element={<HistoricoCreditoPage />} />
+<Route path="/creditos/:id/entrega" element={<EntregaCreditoPage />} />
+<Route path="/creditos/:id/evidencia" element={<EvidenciaEntregaPage/>}/>
 <Route path="/creditos/:id" element={<DetalleCreditoPage/>}/>
 
 
@@ -112,12 +123,22 @@ export function AppRoutes() {
 </Route>
 <Route element={<ProtectedRoute roles={ROLES_LECTURA_CLIENTES} />}>
 <Route path="/pagos" element={<ConsultaPagosPage />} />
+<Route path="/pagos/cobranza" element={<CobranzaSemanalPage />} />
 <Route path="/pagos/:id" element={<DetallePagoPage />} />
 </Route>
+<Route element={<ProtectedRoute roles={[ROLES.ADMINISTRADOR]} />}>
+  <Route path="/pagos/bonificaciones" element={<AplicarBonificacionPage />} />
+</Route>
  
-          {/* ---- Usuarios ---- */}
+          {/* ---- Usuarios: consulta ---- */}
 <Route element={<ProtectedRoute roles={ROLES_USUARIOS} />}>
-<Route path="/usuarios" element={<UsuariosPlaceholderPage />} />
+  <Route path="/usuarios" element={<ConsultaUsuariosPage />} />
+</Route>
+
+          {/* ---- Usuarios: captura. Auditor y lectura consultan, no editan. ---- */}
+<Route element={<ProtectedRoute roles={[ROLES.ADMINISTRADOR, ROLES.GERENTE_ZONA]} />}>
+  <Route path="/usuarios/alta" element={<AltaUsuarioPage />} />
+  <Route path="/usuarios/:id/editar" element={<EditarUsuarioPage />} />
 </Route>
 </Route>
  

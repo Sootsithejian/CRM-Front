@@ -277,6 +277,13 @@ export const NAV_ITEMS: NavItem[] = [
 
     hijos: [
       {
+        id: "pagos-cobranza",
+        label: "Cobranza semanal",
+        ruta: "/pagos/cobranza",
+        roles: TODOS_LOS_ROLES,
+        disponible: true,
+      },
+      {
         id: "pagos-registrar",
         label: "Registrar",
         ruta: "/pagos/registrar",
@@ -290,6 +297,13 @@ export const NAV_ITEMS: NavItem[] = [
         roles: TODOS_LOS_ROLES,
         disponible: true,
       },
+      {
+        id: "pagos-bonificacion",
+        label: "Bonificaciones",
+        ruta: "/pagos/bonificaciones",
+        roles: [ROLES.ADMINISTRADOR],
+        disponible: true,
+      }
     ],
 
   },
@@ -333,6 +347,27 @@ export const NAV_ITEMS: NavItem[] = [
     ],
 
     disponible: true,
+        hijos: [
+      {
+        id: "usuarios-alta",
+        label: "Alta",
+        ruta: "/usuarios/alta",
+        roles: [ROLES.ADMINISTRADOR, ROLES.GERENTE_ZONA],
+        disponible: true,
+      },
+      {
+        id: "usuarios-consulta",
+        label: "Consulta",
+        ruta: "/usuarios",
+        roles: [
+          ROLES.ADMINISTRADOR,
+          ROLES.GERENTE_ZONA,
+          ROLES.AUDITOR,
+          ROLES.LECTURA,
+        ],
+        disponible: true,
+      },
+    ],
 
   },
 

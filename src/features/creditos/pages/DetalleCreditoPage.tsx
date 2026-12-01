@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { FileText, Wallet } from "lucide-react";
+import { FileText, Wallet, Printer, Camera } from "lucide-react";
+
+import { abrirDocumento, abrirDocumentoCredito } from "../api/creditos.api";
 
 import {
   Alert,
@@ -30,6 +32,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { EstadoCuentaCredito } from "../../pagos/components/EstadoCuentaCredito";
 import { useEstadoCuenta } from "../../pagos/hooks/useEstadoCuenta";
 import { ROLES_CAPTURA_PAGOS } from "../../pagos/types";
+import { ROLES } from "../../../shared/constants/roles";
 
 const CAL: Record<string, "success" | "warning" | "danger"> = {
   BUENO: "success",
@@ -41,6 +44,10 @@ const DOCS: Record<string, string> = {
   INE_FRENTE: "INE frente",
   INE_REVERSO: "INE reverso",
   COMPROBANTE_DOMICILIO: "Comprobante de domicilio",
+  SOLICITUD: "Solicitud de firmada",
+  PAGARE_ANVERSO: "Pagaré - anverso",
+  PAGARE_REVERSO: "Pagaré - reverso",
+  ACTA_DEFUNCION: "Acta de defunción"
 };
 
 const DUENOS: Record<string, string> = {
@@ -49,17 +56,21 @@ const DUENOS: Record<string, string> = {
   AVAL_2: "Aval 2",
 };
 
+const FOTOS_ENTREGA = ["FACHADA", "FIRMA", "ENTREGA"];
+
 export function DetalleCreditoPage() {
   const { id } = useParams<{ id: string }>();
   const idNumerico = Number(id);
   const navigate = useNavigate();
 
-  const { detalle, cargando, error } = useCreditoDetalle(idNumerico);
+  const { detalle, cargando, error, recargar } = useCreditoDetalle(idNumerico);
   // Una sola petición para la cabecera y la sección de estado de cuenta.
   const estadoCuenta = useEstadoCuenta(Number.isNaN(idNumerico) ? null : idNumerico);
 
   const { sesion } = useAuth();
   const puedeCapturarPagos = !!sesion && ROLES_CAPTURA_PAGOS.includes(sesion.rol);
+
+
 
   const migas = [
     { label: "Inicio", ruta: "/inicio" },
@@ -108,15 +119,33 @@ export function DetalleCreditoPage() {
   const { credito, cliente, avales, garantias, documentos, solicitud, movimientos } =
     detalle;
 
+  const documentosCredito: any[] = detalle.documentos_credito ?? [];
+
+  const fotosEntrega = documentosCredito.filter((d)=> FOTOS_ENTREGA.includes(d.tipo));
+
+  const otrosDocumentos = documentosCredito.filter((d) => !FOTOS_ENTREGA.includes(d.tipo));
+
   const estado = estadoCuenta.datos?.estado_cuenta ?? null;
   const recibePagos =
     estadoCuenta.datos?.credito.estatus === "ENTREGADO" && !!estado && estado.saldo > 0;
 
   const plazoTotal = credito.plazo + credito.semanas_adicionales;
 
+  /*  Entregar es de admin y gerente, igual que en el backend; allá el
+      gerente además queda limitado a su zona. Solo tiene sentido mientras
+      el crédito siga NO ENTREGADO.  */
+  const puedeEntregar =
+    (sesion?.rol === ROLES.ADMINISTRADOR ||
+      sesion?.rol === ROLES.GERENTE_ZONA ||
+      sesion?.rol === ROLES.PROMOTOR) &&
+    credito.estatus === "NO ENTREGADO";
+
   return (
     <>
-      <Breadcrumb items={migas} />
+      <div className="print:hidden">
+        <Breadcrumb items={migas} />
+      </div>
+    
 
       <CabeceraDetalle
         titulo={`Crédito ${credito.numero_credito}`}
@@ -147,9 +176,45 @@ export function DetalleCreditoPage() {
           <>
             Capturó <DatoContexto>{credito.usuario_alta}</DatoContexto>
           </>,
+          ...(estadoCuenta.datos?.credito.promotora
+            ? [
+                <>
+                  Promotora{" "}
+                  <DatoContexto>
+                    {estadoCuenta.datos.credito.promotora.nombre ??
+                      estadoCuenta.datos.credito.promotora.usuario}
+                  </DatoContexto>
+                </>,
+              ]
+            : []),
+          ...(estadoCuenta.datos
+            ? [
+                <>
+                  Vigentes{" "}
+                  <DatoContexto>
+                    {estadoCuenta.datos.credito.participacion_cliente} como cliente ·{" "}
+                    {estadoCuenta.datos.credito.participacion_aval} como aval
+                  </DatoContexto>
+                </>,
+              ]
+            : []),
         ]}
         acciones={
-          <BotonesImpresion idCredito={credito.id} numeroCredito={credito.numero_credito} />
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {puedeEntregar && (
+              <Link to={`/creditos/${credito.id}/entrega`}>
+                <Button>Entregar crédito</Button>
+              </Link>
+            )}
+            <Link to={`/creditos/${credito.id}/historico`}>
+              <Button variant="secondary">Histórico</Button>
+            </Link>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer size={16} aria-hidden="true" />
+              Imprimir
+            </Button>
+            <BotonesImpresion idCredito={credito.id} numeroCredito={credito.numero_credito} />
+          </div>
         }
       >
         <CifrasCredito
@@ -206,10 +271,18 @@ export function DetalleCreditoPage() {
                 gastosAdmin={credito.gastos_admin}
                 serviciosFunerarios={credito.servicios_funerarios}
                 saldoAnterior={credito.saldo_anterior}
-                pagoAdelantado={credito.pago_adelantado}
                 montoEntregar={credito.monto_entregar}
               />
-
+                {credito.apoyo_economico && (
+                <DataList titulo="Apoyo económico" compacta>
+                  <DataItem label="Beneficiario">
+                    {credito.beneficiario ?? "—"}
+                  </DataItem>
+                  {credito.tel_beneficiario && (
+                    <DataItem label="Teléfono">{credito.tel_beneficiario}</DataItem>
+                  )}
+                </DataList>
+              )}
               <DataList titulo="Pago" compacta>
                 <DataItem
                   label="Plazo"
@@ -232,6 +305,11 @@ export function DetalleCreditoPage() {
                 >
                   {formatearMoneda(credito.total_a_pagar)}
                 </DataItem>
+                  {Number(credito.pago_adelantado) > 0 && (
+                  <DataItem label="Pago adelantado" detalle="abonado a la deuda">
+                    −{formatearMoneda(credito.pago_adelantado)}
+                  </DataItem>
+                )}
                 <DataItem label="Multas">{formatearMoneda(credito.multas)}</DataItem>
                 <DataItem label="Prórroga">{credito.prorroga ? "Sí" : "No"}</DataItem>
               </DataList>
@@ -296,7 +374,9 @@ export function DetalleCreditoPage() {
             </SeccionLateral>
           )}
 
-          {(garantias.length > 0 || documentos.length > 0) && (
+          {(garantias.length > 0 ||
+            documentos.length > 0 ||
+            documentosCredito.length > 0) && (
             <SeccionLateral titulo="Garantías y documentos">
               <div className="flex flex-col gap-4">
                 {garantias.length > 0 && (
@@ -323,22 +403,92 @@ export function DetalleCreditoPage() {
                 {documentos.length > 0 && (
                   <div>
                     <h3 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                      Documentos
+                      Expediente
                     </h3>
+                    {/*  Cada renglón abre el archivo. La ruta exige el
+                         header de autorización, así que no sirve un
+                         <a href>: se baja por blob, igual que los PDFs.  */}
                     <ul className="divide-y divide-slate-100 text-sm">
                       {documentos.map((d: any) => (
-                        <li key={d.id} className="flex items-center gap-2 py-1.5">
-                          <FileText size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 truncate text-slate-900">
-                            {DOCS[d.tipo] ?? d.tipo}
-                          </span>
-                          <span className="shrink-0 text-xs text-slate-500">
-                            {DUENOS[d.propietario] ?? d.propietario}
-                          </span>
+                        <li key={d.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              abrirDocumento(
+                                d.id,
+                                `${d.propietario}-${d.tipo}`.toLowerCase()
+                              )
+                            }
+                            className="flex w-full items-center gap-2 py-1.5 text-left hover:text-primary-700"
+                          >
+                            <FileText
+                              size={15}
+                              className="shrink-0 text-slate-500"
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1 truncate text-slate-900">
+                              {DOCS[d.tipo] ?? d.tipo}
+                            </span>
+                            <span className="shrink-0 text-xs text-slate-500">
+                              {DUENOS[d.propietario] ?? d.propietario}
+                            </span>
+                          </button>
                         </li>
                       ))}
                     </ul>
                   </div>
+                )}
+
+                {otrosDocumentos.length > 0 && (
+                  <div>
+                    <h3 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                      Del crédito
+                    </h3>
+                    <ul className="divide-y divide-slate-100 text-sm">
+                      {otrosDocumentos.map((d: any) => (
+                        <li key={d.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              abrirDocumentoCredito(d.id, d.tipo.toLowerCase())
+                            }
+                            className="flex w-full items-center gap-2 py-1.5 text-left hover:text-primary-700"
+                          >
+                            <FileText
+                              size={15}
+                              className="shrink-0 text-slate-500"
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1 truncate text-slate-900">
+                              {DOCS[d.tipo] ?? d.tipo}
+                            </span>
+                            <span className="shrink-0 text-xs text-slate-500">
+                              {d.usuario_carga}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/*  Las fotos de la entrega van como un solo enlace a su
+                     pantalla, que además trae el mapa y la distancia al
+                     domicilio. Listarlas aquí sueltas sería la versión
+                     pobre de algo que ya existe completo.  */}
+                {fotosEntrega.length > 0 && (
+                  <Link
+                    to={`/creditos/${credito.id}/evidencia`}
+                    className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm hover:border-green-300"
+                  >
+                    <Camera size={15} className="shrink-0 text-green-700" aria-hidden="true" />
+                    <span className="flex-1 font-medium text-green-900">
+                      Evidencia de entrega
+                    </span>
+                    <span className="text-xs text-green-800">
+                      {fotosEntrega.length} fotos
+                    </span>
+                  </Link>
                 )}
               </div>
             </SeccionLateral>
@@ -359,6 +509,9 @@ export function DetalleCreditoPage() {
         </PanelLateral>
         </div>
       </div>
+
+      <FirmasImpresion />
+
     </>
   );
 }
@@ -398,5 +551,23 @@ function Movimientos({ movimientos }: { movimientos: any[] }) {
         </button>
       )}
     </SeccionLateral>
+  );
+}
+
+/*  Pie de firmas del histórico. Solo existe en papel: la hoja se imprime
+    y la firman el cliente y el gerente. En pantalla no se renderiza,
+    por eso va `hidden` y solo `grid` al imprimir.  */
+function FirmasImpresion() {
+  const campos = ["Firma del cliente", "Firma del gerente", "Fecha de visita"];
+
+  return (
+    <div className="mt-12 hidden grid-cols-3 gap-10 print:grid">
+      {campos.map((c) => (
+        <div key={c}>
+          <div className="h-16 border-b border-slate-400" />
+          <p className="mt-1.5 text-xs tracking-wide text-slate-600 uppercase">{c}</p>
+        </div>
+      ))}
+    </div>
   );
 }

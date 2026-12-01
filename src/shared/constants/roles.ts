@@ -18,6 +18,8 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
     lectura : "Lectura",
 };
 
+export const ROLES_ENTREGA = ["administrador", "gerente_zona", "auditor"] as const;
+
 /**Ruta de aterrizaje de cada rol al iniciar sesion */
 
 export const RUTA_INICIO_POR_ROL: Record<Rol, string> = {

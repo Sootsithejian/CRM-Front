@@ -53,10 +53,10 @@ export function AppLayout() {
   }, [drawerAbierto]);
  
   return (
-<div className="min-h-dvh bg-slate-50">
+<div className="min-h-dvh bg-slate-50 print:bg-white">
 
       {/* Sidebar fijo — escritorio */}
-<aside className="fixed inset-y-0 left-0 hidden w-60 lg:block">
+<aside className="fixed inset-y-0 left-0 hidden w-60 lg:block print:hidden">
 <Sidebar />
 </aside>
  
@@ -83,10 +83,10 @@ export function AppLayout() {
       )}
  
       {/* Contenido */}
-<div className="lg:pl-60">
+<div className="lg:pl-60 print:pl-0">
 
         {/* Barra superior — solo móvil */}
-<div className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+<div className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden print:hidden">
 <button
 
             type="button"
